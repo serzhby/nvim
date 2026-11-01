@@ -68,8 +68,42 @@ return {
     lazy = false,
     config = function()
       vim.keymap.set("n", "<leader>dvo", "<cmd>DiffviewOpen<CR>", { desc = "Diffview: open" })
-      vim.keymap.set("n", "<leader>dvm", "<cmd>DiffviewOpen origin/master...HEAD<CR>", { desc = "Diffview: compare with master" })
-      vim.keymap.set("n", "<leader>dvh", "<cmd>DiffviewFileHistory %<CR>", { desc = "Diffview: file history" })
+      vim.keymap.set("n", "<leader>dvm", function()
+        local function ref_exists(ref)
+          vim.fn.system({ "git", "rev-parse", "--verify", "--quiet", ref })
+          return vim.v.shell_error == 0
+        end
+        local base
+        for _, candidate in ipairs({ "origin/master", "origin/main" }) do
+          if ref_exists(candidate) then
+            base = candidate
+            break
+          end
+        end
+        if not base then
+          vim.notify("Neither origin/master nor origin/main found", vim.log.levels.ERROR)
+          return
+        end
+        vim.cmd("DiffviewOpen " .. base .. "...HEAD")
+      end, { desc = "Diffview: compare with master/main" })
+      vim.keymap.set("n", "<leader>dvb", function()
+        local actions = require("telescope.actions")
+        local action_state = require("telescope.actions.state")
+        require("telescope.builtin").git_branches({
+          prompt_title = "Diffview: compare HEAD with branch",
+          attach_mappings = function(prompt_bufnr)
+            actions.select_default:replace(function()
+              local entry = action_state.get_selected_entry()
+              actions.close(prompt_bufnr)
+              if entry then
+                vim.cmd("DiffviewOpen " .. entry.value .. "...HEAD")
+              end
+            end)
+            return true
+          end,
+        })
+      end, { desc = "Diffview: compare with branch" })
+      vim.keymap.set("n", "<leader>dvh","<cmd>DiffviewFileHistory %<CR>", { desc = "Diffview: file history" })
       vim.keymap.set("x", "<leader>dvl", ":DiffviewFileHistory %<CR>", { desc = "Diffview: line history", silent = true })
       vim.keymap.set("n", "<leader>dvc", "<cmd>DiffviewClose<CR>", { desc = "Diffview: close" })
     end

@@ -4,6 +4,7 @@ require("init-lazy")
 require("keymaps")
 require("commands")
 require("formatters")
+require("md-time-sum").setup()
 require("plugins").setup({
   "core",
   "look-and-feel",

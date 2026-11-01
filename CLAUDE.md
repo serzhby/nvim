@@ -14,7 +14,7 @@ Leader key is `<Space>`.
 - `lua/plugins.lua` — exposes `setup(groups)`. It `require`s each group name, flattens their returned spec lists via a local `combine()` helper, and passes the result to `lazy.setup`. It does **not** itself decide which groups are active — that lives in `init.lua`. To add a plugin, append a spec to whichever group file fits; only create a new group file if you also add its name to the list in `init.lua`.
   - `lua/core.lua` — telescope, treesitter, undotree, dap, jdtls, spectre, trouble, mini.\*, etc.
   - `lua/look-and-feel.lua` — colorscheme (gruvbox), lualine, which-key, snacks, ufo, neoscroll, mini.comment, devicons.
-  - `lua/git.lua` — fugitive, gitsigns, lazygit, octo, diffview, merginal.
+  - `lua/git.lua` — fugitive, lazygit, octo, diffview, merginal. (Git signs in the gutter come from `mini.diff`, set up in `lua/core.lua`; gitsigns was removed.)
   - `lua/files.lua` — oil, yazi, neo-tree.
   - `lua/code-assistant.lua` — codecompanion, copilot.vim. (`avante.nvim` block is intentionally commented out as a fallback reference.)
   - `lua/http.lua` — rest.nvim (and its dependencies). Pinned to treesitter `main`; see Treesitter section below.

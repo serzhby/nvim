@@ -189,6 +189,24 @@ return {
     "folke/trouble.nvim",
     opts = {}, -- for default options, refer to the configuration section for custom setup.
     cmd = "Trouble",
+    init = function()
+      -- Replace quickfix/location-list windows with Trouble
+      vim.api.nvim_create_autocmd("BufRead", {
+        callback = function(ev)
+          if vim.bo[ev.buf].buftype == "quickfix" then
+            vim.schedule(function()
+              if vim.fn.win_gettype() == "loclist" then
+                vim.cmd([[lclose]])
+                vim.cmd([[Trouble loclist open]])
+              else
+                vim.cmd([[cclose]])
+                vim.cmd([[Trouble qflist open]])
+              end
+            end)
+          end
+        end,
+      })
+    end,
     keys = {
       {
         "<leader>xx",
@@ -262,6 +280,9 @@ return {
         },
       })
       require('mini.trailspace').setup()  -- highlights trailing whitespace
+      require('mini.diff').setup({        -- git change signs in the sign column
+        view = { style = 'sign' },        -- default 'number' would only color line numbers
+      })
 
       local hipatterns = require('mini.hipatterns')
       hipatterns.setup({
@@ -277,11 +298,32 @@ return {
   },
 
   {
-    'mfussenegger/nvim-dap'
+    'mfussenegger/nvim-dap',
+    keys = {
+      { "<F5>",       function() require("dap").continue() end,          desc = "Debug: continue / start" },
+      { "<F9>",       function() require("dap").toggle_breakpoint() end, desc = "Debug: toggle breakpoint" },
+      { "<F10>",      function() require("dap").step_over() end,         desc = "Debug: step over" },
+      { "<F11>",      function() require("dap").step_into() end,         desc = "Debug: step into" },
+      { "<S-F11>",    function() require("dap").step_out() end,          desc = "Debug: step out" },
+      { "<leader>dB", function() require("dap").set_breakpoint(vim.fn.input("Condition: ")) end, desc = "Debug: conditional breakpoint" },
+      { "<leader>dx", function() require("dap").terminate() end,         desc = "Debug: terminate" },
+      { "<leader>dl", function() require("dap").run_last() end,          desc = "Debug: run last" },
+    },
   },
 
   {
     "rcarriga/nvim-dap-ui",
-    dependencies = {"mfussenegger/nvim-dap", "nvim-neotest/nvim-nio"}
+    dependencies = {"mfussenegger/nvim-dap", "nvim-neotest/nvim-nio"},
+    keys = {
+      { "<leader>du", function() require("dapui").toggle() end, desc = "Debug: toggle UI" },
+      { "<leader>de", function() require("dapui").eval() end,   desc = "Debug: evaluate", mode = { "n", "x" } },
+    },
+    config = function()
+      local dap, dapui = require("dap"), require("dapui")
+      dapui.setup()
+      dap.listeners.after.event_initialized["dapui_config"] = function() dapui.open() end
+      dap.listeners.before.event_terminated["dapui_config"] = function() dapui.close() end
+      dap.listeners.before.event_exited["dapui_config"] = function() dapui.close() end
+    end,
   }
 }

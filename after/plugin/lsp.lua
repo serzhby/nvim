@@ -36,6 +36,15 @@ vim.api.nvim_create_autocmd('LspAttach', {
 
     vim.lsp.completion.enable(true, client_id, event.buf, {autotrigger = false})
 
+    vim.keymap.set('n', 'grd', vim.lsp.buf.definition, { buffer = event.buf, desc = 'Go to definition' })
+
+    vim.keymap.set('n', 'grf', function() vim.lsp.buf.format({ async = true }) end, { buffer = event.buf, desc = 'Format buffer' })
+    vim.keymap.set('n', 'grl', vim.diagnostic.open_float, { buffer = event.buf, desc = 'Line diagnostics' })
+    vim.keymap.set('n', 'grc', vim.lsp.buf.incoming_calls, { buffer = event.buf, desc = 'Incoming calls' })
+    vim.keymap.set('n', 'grh', function()
+      vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = event.buf }), { bufnr = event.buf })
+    end, { buffer = event.buf, desc = 'Toggle inlay hints' })
+
     -- Trigger lsp completion manually using Ctrl + Space
     vim.keymap.set('i', '<C-Space>', '<cmd>lua vim.lsp.completion.get()<cr>')
   end

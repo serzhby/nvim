@@ -100,11 +100,39 @@ sync_jdtls_config()
 --     { noremap=true, silent=true, buffer=bufnr, desc = "Extract method" })
 -- end
 
+-- java-debug / java-test jdtls plugins (Nix out-links in ~/dev, see CLAUDE.md)
+local bundles = {
+  vim.fn.glob(home .. "/dev/java-debug/share/vscode/extensions/vscjava.vscode-java-debug/server/com.microsoft.java.debug.plugin-*.jar", true),
+}
+local java_test_jars = vim.fn.glob(home .. "/dev/java-test/share/vscode/extensions/vscjava.vscode-java-test/server/*.jar", true, true)
+for _, jar in ipairs(java_test_jars) do
+  local name = vim.fn.fnamemodify(jar, ":t")
+  -- these two are runtime helpers, not jdtls bundles
+  if name ~= "com.microsoft.java.test.runner-jar-with-dependencies.jar" and name ~= "jacocoagent.jar" then
+    table.insert(bundles, jar)
+  end
+end
+
 local config = {
+  init_options = {
+    bundles = vim.tbl_filter(function(b) return b ~= "" end, bundles),
+  },
   flags = {
     debounce_text_changes = 80,
   },
   -- on_attach = on_attach,  -- We pass our on_attach keybindings to the configuration map
+  on_attach = function(_, bufnr)
+    -- Code lens: "Run | Debug" above main/tests, reference/implementation counts
+    vim.lsp.codelens.enable(true, { bufnr = bufnr })
+    vim.keymap.set({ 'n', 'x' }, 'grx', vim.lsp.codelens.run, { buffer = bufnr, desc = 'Run code lens' })
+
+    -- Debug adapter + main-class debug configurations for nvim-dap
+    jdtls.setup_dap({ hotcodereplace = 'auto' })
+    require('jdtls.dap').setup_dap_main_class_configs()
+
+    vim.keymap.set('n', '<leader>jm', jdtls.test_nearest_method, { buffer = bufnr, desc = 'Java: test nearest method' })
+    vim.keymap.set('n', '<leader>jc', jdtls.test_class, { buffer = bufnr, desc = 'Java: test class' })
+  end,
   root_dir = root_dir, -- Set the root directory to our found root_marker
   -- Here you can configure eclipse.jdt.ls specific settings
   -- These are defined by the eclipse.jdt.ls project and will be passed to eclipse when starting.
@@ -123,6 +151,8 @@ local config = {
       --  },
       --},
       signatureHelp = { enabled = true },
+      referencesCodeLens = { enabled = true },
+      implementationsCodeLens = { enabled = true },
       contentProvider = { preferred = 'fernflower' },  -- Use fernflower to decompile library code
       -- Specify any completion options
       completion = {

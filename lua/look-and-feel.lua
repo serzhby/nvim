@@ -59,6 +59,15 @@ return {
       -- your configuration comes here
       -- or leave it empty to use the default settings
       -- refer to the configuration section below
+      spec = {
+        -- labels for Neovim's built-in LSP default mappings
+        { "grn", desc = "Rename symbol" },
+        { "grr", desc = "References" },
+        { "gri", desc = "Implementation" },
+        { "grt", desc = "Type definition" },
+        { "gra", desc = "Code action", mode = { "n", "x" } },
+        { "gO",  desc = "Document symbols" },
+      },
     },
     keys = {
       {
