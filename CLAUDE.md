@@ -14,7 +14,7 @@ Leader key is `<Space>`.
 - `lua/plugins.lua` — exposes `setup(groups)`. It `require`s each group name, flattens their returned spec lists via a local `combine()` helper, and passes the result to `lazy.setup`. It does **not** itself decide which groups are active — that lives in `init.lua`. To add a plugin, append a spec to whichever group file fits; only create a new group file if you also add its name to the list in `init.lua`.
   - `lua/core.lua` — telescope, treesitter, undotree, dap, jdtls, spectre, trouble, mini.\*, etc.
   - `lua/look-and-feel.lua` — colorscheme (gruvbox), lualine, which-key, snacks, ufo, neoscroll, mini.comment, devicons.
-  - `lua/git.lua` — fugitive, lazygit, octo, diffview, merginal. (Git signs in the gutter come from `mini.diff`, set up in `lua/core.lua`; gitsigns was removed.)
+  - `lua/git.lua` — fugitive, lazygit, octo, diffview, merginal, gitsigns. The gutter has two git layers: `mini.diff` (set up in `lua/core.lua`) draws signs for uncommitted changes (buffer vs index); gitsigns runs with `signcolumn = false, numhl = true` and its base switched per buffer to the merge-base with master/main, so colored line numbers show everything the branch changed. Don't give gitsigns the sign column or hunk keymaps — those belong to mini.diff.
   - `lua/files.lua` — oil, yazi, neo-tree.
   - `lua/code-assistant.lua` — codecompanion, copilot.vim. (`avante.nvim` block is intentionally commented out as a fallback reference.)
   - `lua/http.lua` — rest.nvim (and its dependencies). Pinned to treesitter `main`; see Treesitter section below.
@@ -38,7 +38,7 @@ To add a new LSP: create `lsp/<name>.lua` and add one `vim.lsp.enable("<name>")`
 Completion is wired by the `LspAttach` autocmd in `after/plugin/lsp.lua` using `vim.lsp.completion.enable` (autotrigger off, manual trigger `<C-Space>`). `mini.completion` provides the UI fallback. Don't add `nvim-cmp` — it would conflict.
 
 **Java is the exception.** `ftplugin/java.lua` calls `require('jdtls').start_or_attach(config)` directly because eclipse.jdt.ls needs `extendedClientCapabilities` and per-project-root client deduplication that `nvim-jdtls` provides. There is intentionally no `lsp/jdtls.lua`. The config:
-- Expects JDK 21 at `~/dev/jdk21` and jdtls installed at `~/dev/jdtls/share/java/jdtls/` (from Nix).
+- Runs jdtls itself on JDK 25 at `~/dev/jdk25` (jdtls ≥ 1.63 bundles require JavaSE-25; launching on an older JDK makes OSGi fail to resolve `org.eclipse.core.filesystem` and everything that depends on it), with JDK 21 at `~/dev/jdk21` as the default project runtime. Expects jdtls installed at `~/dev/jdtls/share/java/jdtls/` (from Nix).
 - Copies the jdtls `config_linux` directory from the read-only Nix store to `~/.local/share/eclipse/jdtls-config` because Eclipse needs to write into it. An md5 checksum of `config.ini` is stored so the copy only re-runs after a Nix jdtls update. If you change anything about jdtls install paths, update both `jdtls_config_source` and the `-jar` glob in `cmd`.
 - Workspace data goes under `~/.local/share/eclipse/<project-dir-name>/`.
 

@@ -199,7 +199,12 @@ local config = {
           {
             name = "JavaSE-21",
             path = home .. "/dev/jdk21",
-          }
+            default = true,
+          },
+          {
+            name = "JavaSE-25",
+            path = home .. "/dev/jdk25",
+          },
         }
       }
     }
@@ -210,7 +215,9 @@ local config = {
   -- See: https://github.com/eclipse/eclipse.jdt.ls#running-from-the-command-line
   -- for the full list of options
   cmd = {
-    home .. "/dev/jdk21/bin/java",
+    -- jdtls >= 1.63 bundles (e.g. org.eclipse.core.filesystem) require JavaSE-25;
+    -- launching on an older JDK makes OSGi fail to resolve them and the server dies.
+    home .. "/dev/jdk25/bin/java",
     '-Declipse.application=org.eclipse.jdt.ls.core.id1',
     '-Dosgi.bundles.defaultStartLevel=4',
     '-Declipse.product=org.eclipse.jdt.ls.core.product',

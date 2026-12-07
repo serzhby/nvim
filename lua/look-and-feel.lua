@@ -63,7 +63,7 @@ return {
         -- labels for Neovim's built-in LSP default mappings
         { "grn", desc = "Rename symbol" },
         { "grr", desc = "References" },
-        { "gri", desc = "Implementation" },
+        { "gri", desc = "Implementation / definition" },
         { "grt", desc = "Type definition" },
         { "gra", desc = "Code action", mode = { "n", "x" } },
         { "gO",  desc = "Document symbols" },
@@ -91,6 +91,8 @@ return {
       { "<leader>tf", function()
           Snacks.terminal.toggle(nil, { win = { position = "float" } })
         end, desc = "Toggle floating terminal" },
+      { "]]", function() Snacks.words.jump(vim.v.count1) end, desc = "Next reference" },
+      { "[[", function() Snacks.words.jump(-vim.v.count1) end, desc = "Prev reference" },
     },
     opts = {
       input = {
@@ -106,6 +108,9 @@ return {
         enabled = true
       },
       terminal = {
+        enabled = true
+      },
+      words = {
         enabled = true
       }
     }

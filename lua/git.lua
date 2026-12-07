@@ -1,8 +1,56 @@
+-- Runs git synchronously in `cwd`; returns trimmed stdout or nil on failure.
+local function git(cwd, args)
+  if cwd and vim.fn.isdirectory(cwd) == 0 then return nil end
+  local ok, res = pcall(function()
+    return vim.system(vim.list_extend({ "git" }, args), { cwd = cwd, text = true }):wait()
+  end)
+  if not ok or res.code ~= 0 then return nil end
+  return vim.trim(res.stdout)
+end
+
+-- First existing ref of master/main (remote preferred) in the repo at `cwd`.
+local function default_base_ref(cwd)
+  for _, ref in ipairs({ "origin/master", "origin/main", "master", "main" }) do
+    if git(cwd, { "rev-parse", "--verify", "--quiet", ref }) then
+      return ref
+    end
+  end
+end
+
+-- Commit where HEAD forked from master/main, so the diff shows only this branch's work.
+local function merge_base(cwd)
+  local ref = default_base_ref(cwd)
+  return ref and git(cwd, { "merge-base", "HEAD", ref })
+end
+
+-- Point gitsigns of `bufnr` at the merge-base of its own repo (per buffer: repos differ).
+local function gitsigns_use_merge_base(bufnr)
+  if not vim.api.nvim_buf_is_valid(bufnr) then return end
+  local sha = merge_base(vim.fs.dirname(vim.api.nvim_buf_get_name(bufnr)))
+  if sha then
+    vim.api.nvim_buf_call(bufnr, function() require("gitsigns").change_base(sha) end)
+  end
+end
+
 return {
   {
     'tpope/vim-fugitive',
     lazy = false,
     keys = {
+      {
+        "<leader>gb",
+        function()
+          for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+            local buf = vim.api.nvim_win_get_buf(win)
+            if vim.bo[buf].filetype == "fugitiveblame" then
+              vim.api.nvim_win_close(win, false)
+              return
+            end
+          end
+          vim.cmd("Git blame")
+        end,
+        desc = "Toggle Git blame (Fugitive)",
+      },
       -- {
       --   "<leader>gl",
       --   function()
@@ -69,19 +117,9 @@ return {
     config = function()
       vim.keymap.set("n", "<leader>dvo", "<cmd>DiffviewOpen<CR>", { desc = "Diffview: open" })
       vim.keymap.set("n", "<leader>dvm", function()
-        local function ref_exists(ref)
-          vim.fn.system({ "git", "rev-parse", "--verify", "--quiet", ref })
-          return vim.v.shell_error == 0
-        end
-        local base
-        for _, candidate in ipairs({ "origin/master", "origin/main" }) do
-          if ref_exists(candidate) then
-            base = candidate
-            break
-          end
-        end
+        local base = default_base_ref(vim.fn.getcwd())
         if not base then
-          vim.notify("Neither origin/master nor origin/main found", vim.log.levels.ERROR)
+          vim.notify("No master/main branch found", vim.log.levels.ERROR)
           return
         end
         vim.cmd("DiffviewOpen " .. base .. "...HEAD")
@@ -107,5 +145,24 @@ return {
       vim.keymap.set("x", "<leader>dvl", ":DiffviewFileHistory %<CR>", { desc = "Diffview: line history", silent = true })
       vim.keymap.set("n", "<leader>dvc", "<cmd>DiffviewClose<CR>", { desc = "Diffview: close" })
     end
-  }
+  },
+  -- Second git layer: mini.diff (lua/core.lua) shows uncommitted changes in the sign
+  -- column; gitsigns colors line numbers for everything this branch changed vs the
+  -- merge-base with master/main. Colored number without a sign = already committed.
+  {
+    'lewis6991/gitsigns.nvim',
+    event = { "BufReadPre", "BufNewFile" },
+    opts = {
+      signcolumn = false, -- sign column belongs to mini.diff
+      numhl = true,
+      on_attach = function(bufnr)
+        -- Deferred so attach completes before the base is switched
+        vim.schedule(function() gitsigns_use_merge_base(bufnr) end)
+      end,
+    },
+    keys = {
+      { "<leader>gm", function() require("gitsigns").toggle_numhl() end, desc = "Toggle branch-vs-master line numbers" },
+      { "<leader>gM", function() gitsigns_use_merge_base(0) end,         desc = "Refresh merge-base (after branch switch)" },
+    },
+  },
 }
